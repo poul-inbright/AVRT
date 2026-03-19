@@ -1,0 +1,21 @@
+:root { --nav-height: 56px; }
+body, html { height: 100%; overflow: hidden; margin: 0; }
+
+/* Layout Structure */
+#app { height: 100vh; display: flex; flex-direction: column; }
+.main-wrapper { height: calc(100vh - var(--nav-height)); margin-top: var(--nav-height); }
+
+@media (min-width: 992px){
+    .main-wrapper {
+        display: flex; 
+        flex-grow: 1; 
+    }
+}
+
+#sidebar { width: 320px; border-right: 1px solid #dee2e6; display: flex; flex-direction: column; background: #fff; }
+#main-content { flex-grow: 1; overflow-y: auto; background: #f4f6f9; padding: 2rem; }
+
+/* UI Elements */
+.product-item { cursor: pointer; border-bottom: 1px solid #f1f1f1; transition: all 0.2s; }
+.product-item:hover { background-color: #f8f9fa; }
+.product-item.active { background-color: #e7f1ff; border-left: 4px solid #0d6efd; }

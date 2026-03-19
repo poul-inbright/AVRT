@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>AVRT Editor | v0.1</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <link href="style.css" rel="stylesheet">
+    </head>
+    <body>
+    <div id="app">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold" href="#">AVRT v0.1 / {{ auth.email }}</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">{{ i18n.FILE }}</a>
+                            <ul class="dropdown-menu shadow">
+                                <li><a class="dropdown-item text-danger" href="#" @click="items = []">{{ i18n.CLEAR_ALL }}</a></li>
+                                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#settings_modal">{{ i18n.SETTINGS }}</a></li>
+                                <li><a class="dropdown-item" href="#" @click="logout">{{ i18n.LOGOUT }}</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="../game/index.html">{{ i18n.PLAY }}</a>
+                        </li>
+                    </ul>
+                    <div class="d-flex">
+                        <!--<span class="navbar-text me-3" v-if="undo_storage.length > 0">{{ undo_storage.length }} незбережених змін</span> -->
+                        <button @click="saveAll" class="btn btn-primary btn-sm px-4">{{ i18n.SAVE }}</button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="main-wrapper">
+          <button class="btn btn-secondary d-lg-none my-2 px-5 w-100" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+              <i class="bi bi-list"></i> {{ i18n.OPEN_LIST }}
+            </button>
+            <div id="container-fluid">
+                <nav id="sidebar" class="col-lg-3 col-xl-2 d-lg-block bg-light sidebar offcanvas-lg offcanvas-start" tabindex="-1">
+                    <div class="offcanvas-header d-lg-none">
+                        <h5 class="offcanvas-title">{{ i18n.ITEMS }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar"></button>
+                      </div>
+                    <div class="p-3 border-bottom">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                            <input v-model="searchQuery" type="text" class="form-control border-start-0" :placeholder='i18n.SEARCH + "..."'>
+                        </div>
+                    </div>
+                      <div class="offcanvas-body p-lg-0">
+                            <div class="nav flex-column flex-grow-1 overflow-auto">
+                                <div v-for="(item, index) in filteredItems" 
+                                     :key="index" 
+                                     @click="selectItem(index)"
+                                     :class="['product-item p-3', { 'active': selectedIndex === index }]">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="text-truncate" style="max-width: 180px;">
+                                            <div class="fw-bold text-dark">{{ item.name || 'New Item' }}</div>
+                                            <small class="text-muted">{{ item.code || 'No code' }}</small>
+                                        </div>
+                                        <span class="badge rounded-pill bg-light text-dark border">Qty: {{ item.qty }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                      </div>
+
+                        <div class="p-2 bg-light text-center">
+                            <button @click="addNewItem" class="btn btn-link btn-sm text-decoration-none">+ {{ i18n.ADD }}</button>
+                        </div>
+                    </nav>
+            </div>
+
+            <div id="main-content">
+                <div v-if="selectedItem" class="mx-auto" style="max-width: 900px;">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="#">{{ i18n.ITEMS }}</a></li>
+                            <li class="breadcrumb-item active">{{ selectedItem.code }}</li>
+                        </ol>
+                    </nav>
+
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0">{{ i18n.ITEM }}</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row">
+                                <div class="col-md-7">
+                                    <div class="mb-4">
+                                        <label class="form-label small fw-bold text-uppercase text-muted">{{ i18n.NAME }}</label>
+                                        <input v-model="selectedItem.name" type="text" class="form-control form-control-lg">
+                                    </div>
+                                    <div class="row mb-4">
+                                        <div class="col-6">
+                                            <label class="form-label small fw-bold text-uppercase text-muted">{{ i18n.CODE }}</label>
+                                            <input v-model="selectedItem.code" type="text" class="form-control">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-bold text-uppercase text-muted">{{ i18n.QTY }}</label>
+                                            <input v-model.number="selectedItem.qty" type="number" class="form-control">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-5 border-start ps-4">
+                                    <label class="form-label small fw-bold text-uppercase text-muted">{{ i18n.PHOTO }}</label>
+                                    <div class="text-center bg-light rounded p-3 mb-3">
+                                        <img :src="getImageSrc(selectedItem)" class="img-fluid rounded shadow-sm" style="max-height: 180px;">
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="btn-group btn-group-sm w-100 mb-2">
+                                            <input type="radio" class="btn-check" v-model="selectedItem.inputMode" value="file" id="m1">
+                                            <label class="btn btn-outline-secondary" for="m1">{{ i18n.FILE }}</label>
+                                            <input type="radio" class="btn-check" v-model="selectedItem.inputMode" value="url" id="m2">
+                                            <label class="btn btn-outline-secondary" for="m2">{{ i18n.LINK }}</label>
+                                        </div>
+                                        <input v-if="selectedItem.inputMode === 'file'" type="file" @change="handleFileChange" class="form-control form-control-sm">
+                                        <input v-else v-model="selectedItem.url" type="text" class="form-control form-control-sm" @change="handleURLChange" placeholder="Посилання на зображення...">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light d-flex justify-content-between">
+                            <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#q_remove_item">{{ i18n.REMOVE }}</button>
+                            <!--<span class="text-muted small align-self-center">Остання зміна: Зараз</span> -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div v-else class="h-100 d-flex flex-column align-items-center justify-content-center text-muted">
+                    <div class="display-1 mb-3 opacity-25">📦</div>
+                    <h4>AVRT</h4>
+                    <p>{{ i18n.INTRO }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade" id="q_remove_item" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="remove_item_label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="remove_item_label">{{ i18n.CONFIRM_OPERATION }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>{{ i18n.Q_REMOVE_ITEM }}</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ i18n.CANCEL }}</button>
+                        <button @click="removeItem" class="btn btn-danger">{{ i18n.REMOVE }}</button>
+                    </div>
+                </div>  
+            </div>
+        </div>
+        <div class="modal fade" id="settings_modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="settings_label" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="settings_label">{{ i18n.SETTINGS }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-3">{{ i18n.LANGUAGE }}: </div>
+                            <div class="col-9">
+                                <select class="form-select" aria-label="" v-model="i18n_chosen" @change="i18n = avrt.i18n[i18n_chosen]">
+                                    <option v-for="option in i18n_options">{{ option }}<option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ i18n.CANCEL }}</button>
+                        <button @click="updateSettings" class="btn btn-success">{{ i18n.SAVE }}</button>
+                    </div>
+                </div>  
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="../common.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>
